@@ -1,0 +1,1824 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Renomeador de PDFs</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0c0f14;
+      --bg-elev: #12161e;
+      --surface: #181d27;
+      --surface-2: #1e2430;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --text: #e8ecf4;
+      --muted: #8b95a8;
+      --accent: #3d8bfd;
+      --accent-dim: rgba(61, 139, 253, 0.18);
+      --accent-hover: #5c9dff;
+      --ok: #34c759;
+      --ok-dim: rgba(52, 199, 89, 0.15);
+      --warn: #ff9f0a;
+      --warn-dim: rgba(255, 159, 10, 0.15);
+      --danger: #ff453a;
+      --danger-dim: rgba(255, 69, 58, 0.15);
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+      --font: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --mono: ui-monospace, "Cascadia Code", "Segoe UI Mono", monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background: var(--bg);
+      font-family: var(--font);
+      font-size: 16px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .app {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      min-height: 100vh;
+    }
+
+    .side {
+      background: var(--bg-elev);
+      border-right: 1px solid var(--border);
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      align-self: start;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .brand-mark {
+      font-weight: 700;
+      font-size: 19px;
+      letter-spacing: -0.03em;
+      color: #f4f6fc;
+      padding-left: 12px;
+      border-left: 3px solid var(--accent);
+      line-height: 1.25;
+    }
+    .brand-sub {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .nav {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .nav a {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 13px;
+      text-decoration: none;
+      transition: background 0.12s, color 0.12s;
+    }
+    .nav a:hover {
+      background: var(--surface);
+      color: var(--text);
+    }
+    .nav a.active {
+      background: var(--accent-dim);
+      color: var(--accent-hover);
+    }
+    .nav-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: 0.5;
+    }
+    .nav a.active .nav-dot { opacity: 1; }
+
+    .side-footer {
+      margin-top: auto;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: grid;
+      gap: 10px;
+    }
+    .live {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-weight: 600;
+    }
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 12px var(--ok);
+      animation: pulse 2s ease infinite;
+    }
+    .live-dot.off {
+      background: var(--muted);
+      box-shadow: none;
+      animation: none;
+    }
+    @keyframes pulse {
+      50% { opacity: 0.55; }
+    }
+
+    .main {
+      padding: 24px 28px 40px;
+      max-width: 1480px;
+    }
+
+    .top-metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    .metric {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+    .metric-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #b4bfd4;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+    }
+    .metric-value {
+      font-size: 28px;
+      font-weight: 700;
+      margin-top: 6px;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+    }
+    .metric-hint {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    section.panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+    }
+    .panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .panel-title {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: #f0f3fb;
+      line-height: 1.3;
+      padding-left: 14px;
+      margin: 0 0 6px 0;
+      border-left: 3px solid var(--accent);
+    }
+    .panel-desc {
+      font-size: 13px;
+      color: var(--muted);
+      max-width: 520px;
+    }
+    .panel-actions {
+      margin-left: auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .dropzone {
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius);
+      padding: 28px 20px;
+      text-align: center;
+      background: var(--surface-2);
+      transition: border-color 0.15s, background 0.15s;
+      cursor: pointer;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent);
+      background: var(--accent-dim);
+    }
+    .dropzone strong {
+      display: block;
+      font-size: 17px;
+      font-weight: 700;
+      color: #f2f5fc;
+      margin-bottom: 6px;
+      letter-spacing: -0.02em;
+    }
+    .dropzone span { font-size: 14px; color: var(--muted); }
+
+    .toolbar-inline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-top: 14px;
+    }
+    .file-input-hidden {
+      position: absolute;
+      width: 0;
+      height: 0;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 10px 16px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.12s, transform 0.08s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+    }
+    .btn-secondary:hover { background: #252b38; }
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .btn-ghost:hover { color: var(--text); border-color: var(--border-strong); }
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+    }
+    .btn-danger:hover { filter: brightness(1.08); }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-queue-lg {
+      padding: 13px 24px;
+      font-size: 16px;
+      font-weight: 700;
+      min-height: 48px;
+    }
+
+    .msg-line {
+      font-size: 13px;
+      color: var(--muted);
+      min-height: 18px;
+      max-width: min(960px, 100%);
+      line-height: 1.45;
+      white-space: normal;
+    }
+    .msg-line.ok { color: var(--ok); }
+    .msg-line.warn { color: var(--warn); }
+    .msg-line.err { color: var(--danger); }
+
+    .queue-preview {
+      margin-top: 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      max-height: 200px;
+      overflow: auto;
+    }
+    .queue-preview-empty {
+      padding: 16px;
+      font-size: 14px;
+      color: var(--muted);
+      text-align: center;
+    }
+    .queue-row {
+      display: grid;
+      grid-template-columns: 40px 1fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .queue-row:last-child { border-bottom: none; }
+    .queue-row--stripe-a { background: rgba(255, 255, 255, 0.025); }
+    .queue-row--stripe-b { background: rgba(255, 255, 255, 0.065); }
+    .pdf-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-sm);
+      background: var(--danger-dim);
+      color: var(--danger);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .queue-name {
+      font-weight: 600;
+      font-size: 15px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .queue-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .table-scroller {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: auto;
+      max-height: min(56vh, 520px);
+      background: var(--bg-elev);
+    }
+    .table-scroller.tall { max-height: min(48vh, 440px); }
+
+    table.data {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 15px;
+    }
+    .data th, .data td {
+      padding: 11px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    .data th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: var(--surface-2);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: #c5cee0;
+      font-weight: 800;
+    }
+    .data tbody tr:nth-child(odd) td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+    .data tbody tr:nth-child(even) td {
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .data tbody tr:hover td {
+      background: rgba(61, 139, 253, 0.14);
+    }
+    .data td.mono { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+
+    .nome-original {
+      font-size: 1.12em;
+      font-weight: 600;
+      color: #f2f5fc;
+      letter-spacing: -0.01em;
+    }
+    .nome-original .link-filename {
+      font-size: inherit;
+    }
+
+    .nome-final {
+      color: var(--ok);
+      font-weight: 600;
+    }
+
+    .name-field {
+      width: 100%;
+      min-width: 220px;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(52, 199, 89, 0.35);
+      background: var(--surface);
+      color: var(--ok);
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .name-field:focus {
+      outline: none;
+      border-color: var(--ok);
+      box-shadow: 0 0 0 3px var(--ok-dim);
+    }
+
+    .chip-suggest {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--accent-dim);
+      color: var(--accent-hover);
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .chip-suggest:hover { filter: brightness(1.1); }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+    .pill-renomeado { background: var(--ok-dim); color: var(--ok); border-color: rgba(52, 199, 89, 0.35); }
+    .pill-revisao { background: var(--warn-dim); color: var(--warn); border-color: rgba(255, 159, 10, 0.35); }
+    .pill-erro { background: var(--danger-dim); color: var(--danger); border-color: rgba(255, 69, 58, 0.35); }
+    .pill-processando { background: var(--accent-dim); color: var(--accent-hover); border-color: rgba(61, 139, 253, 0.35); }
+    .pill-pendente {
+      background: rgba(139, 149, 168, 0.2);
+      color: var(--muted);
+      border-color: rgba(139, 149, 168, 0.45);
+    }
+
+    .progress-wrap { min-width: 88px; }
+    .progress-bar {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--border-strong);
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .progress-bar > i {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-hover));
+    }
+    .progress-bar.erro > i { background: var(--danger); }
+    .progress-bar.ok > i { background: var(--ok); }
+
+    .search {
+      flex: 1;
+      min-width: 200px;
+      max-width: 360px;
+      padding: 10px 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+    }
+    .search:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .note {
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .link-filename {
+      color: var(--accent-hover);
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .link-filename:hover { color: #fff; }
+
+    a.btn-open-pdf {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 15px;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    a.btn-open-pdf:hover {
+      background: #252b38;
+      border-color: var(--accent);
+      color: var(--accent-hover);
+    }
+
+    .danger-zone {
+      border-color: rgba(255, 69, 58, 0.35);
+      background: linear-gradient(180deg, var(--surface) 0%, rgba(255, 69, 58, 0.06) 100%);
+    }
+    .danger-zone .panel-title {
+      color: #ffc9c4;
+      border-left-color: var(--danger);
+    }
+
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      padding: 13px 17px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 500;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.18s, transform 0.18s;
+      z-index: 100;
+      max-width: 360px;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      padding: 20px;
+    }
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+    .modal h3 {
+      margin: 0 0 10px;
+      font-size: 18px;
+      font-weight: 700;
+      color: #f2f5fc;
+      padding-left: 12px;
+      border-left: 3px solid var(--accent);
+      letter-spacing: -0.02em;
+    }
+    .modal p {
+      margin: 0 0 14px;
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .modal input[type="text"] {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elev);
+      color: var(--text);
+      font-family: inherit;
+      margin-bottom: 14px;
+    }
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+
+    .economia-banner {
+      border-radius: var(--radius);
+      border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--ok);
+      background: linear-gradient(135deg, rgba(52, 199, 89, 0.12) 0%, var(--surface) 48%);
+      padding: 16px 18px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow);
+    }
+    .economia-banner .tag {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #6ee89a;
+      margin-bottom: 8px;
+      padding-left: 12px;
+      border-left: 3px solid var(--ok);
+    }
+    .economia-banner .valor {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: #fafbfd;
+    }
+    .economia-banner .detalhe {
+      margin-top: 8px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+      max-width: 820px;
+    }
+
+    @media (max-width: 1020px) {
+      .app { grid-template-columns: 1fr; }
+      .side {
+        position: relative;
+        height: auto;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+        padding: 14px 16px;
+      }
+      .brand { flex: 1 1 140px; }
+      .nav {
+        flex-direction: row;
+        flex-wrap: wrap;
+        flex: 2 1 280px;
+      }
+      .nav a { padding: 8px 10px; }
+      .side-footer {
+        margin-top: 0;
+        padding-top: 0;
+        border-top: none;
+        flex: 1 1 100%;
+        justify-items: start;
+      }
+      .top-metrics { grid-template-columns: repeat(2, 1fr); }
+      .main { padding: 16px; }
+    }
+    @media (max-width: 520px) {
+      .top-metrics { grid-template-columns: 1fr; }
+      .panel-actions { margin-left: 0; width: 100%; }
+      .panel-actions .btn { flex: 1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="side">
+      <div class="brand">
+        <div class="brand-mark">Renomeador</div>
+        <div class="brand-sub">OCR local · PDFs em lote · Aprovação rápida</div>
+        <div class="brand-sub" id="economiaSide" style="margin-top:8px;font-size:12px;opacity:0.9;"></div>
+      </div>
+      <nav class="nav" aria-label="Seções">
+        <a class="active" href="#upload"><span class="nav-dot"></span> Envio</a>
+        <a href="#fila"><span class="nav-dot"></span> Fila</a>
+        <a href="#historico"><span class="nav-dot"></span> Histórico</a>
+      </nav>
+      <div class="side-footer">
+        <div class="live" title="Atualização automática a cada poucos segundos">
+          <span class="live-dot" id="liveDot"></span>
+          <span id="liveLabel">Sincronizando</span>
+        </div>
+        <button type="button" class="btn btn-ghost" style="width:100%;" id="btnRefresh">Atualizar agora</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="top-metrics" aria-live="polite">
+        <div class="metric">
+          <div class="metric-label">Pendentes</div>
+          <div class="metric-value" id="statPendentes">0</div>
+          <div class="metric-hint">Revisão + processando + erro</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Renomeados hoje</div>
+          <div class="metric-value" id="statRenomeados">0</div>
+          <div class="metric-hint">Concluídos na data atual</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Total na base</div>
+          <div class="metric-value" id="statTotal">0</div>
+          <div class="metric-hint">Todos os registros</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Com erro</div>
+          <div class="metric-value" id="statErros">0</div>
+          <div class="metric-hint">Falha no pipeline</div>
+        </div>
+      </div>
+
+      <div class="economia-banner" id="economiaBanner" aria-live="polite">
+        <div class="tag">Tempo poupado — estimativa</div>
+        <div class="valor" id="economiaValor">—</div>
+        <div class="detalhe" id="economiaDetalhe">
+          Base estimada: 10 PDFs ≈ 10 min de trabalho manual. Os valores aparecem após carregar os dados.
+        </div>
+      </div>
+
+      <section id="upload" class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Enviar PDFs</div>
+            <div class="panel-desc">Arraste arquivos ou escolha da pasta. Só PDF. O watcher processa automaticamente após o upload.</div>
+          </div>
+        </div>
+        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Área para soltar PDFs">
+          <strong>Solte os PDFs aqui</strong>
+          <span>ou clique para selecionar · múltiplos arquivos</span>
+        </div>
+        <input id="arquivosPdf" class="file-input-hidden" type="file" accept=".pdf,application/pdf" multiple />
+        <div class="toolbar-inline">
+          <button type="button" class="btn btn-primary btn-queue-lg" id="btnSend">Enviar fila</button>
+          <button type="button" class="btn btn-secondary btn-queue-lg" id="btnClearQueue">Esvaziar fila</button>
+          <span class="msg-line" id="msgTopo"></span>
+        </div>
+        <div class="queue-preview" id="queueList" role="list">
+          <div class="queue-preview-empty" id="queueEmpty">Nenhum arquivo na fila de envio.</div>
+        </div>
+      </section>
+
+      <section id="fila" class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Fila de processamento</div>
+            <div class="panel-desc">Os PDFs aparecem primeiro como pendente na fila e seguem um a um para OCR e renome. A página atualiza a cada ~2 s. Atalhos: Ctrl+A · Ctrl+Enter.</div>
+          </div>
+          <div class="panel-actions">
+            <span class="msg-line" id="contadorPendentes">0 itens</span>
+            <button type="button" class="btn btn-primary" id="btnApproveBatch">Aprovar selecionados</button>
+            <button type="button" class="btn btn-danger" id="btnRemoveBatch">Apagar selecionados</button>
+            <button type="button" class="btn btn-ghost" id="btnSelectAll">Todos</button>
+            <button type="button" class="btn btn-ghost" id="btnSelectNone">Limpar</button>
+          </div>
+        </div>
+        <div class="table-scroller">
+          <table class="data">
+            <thead>
+              <tr>
+                <th style="width:40px;"><input id="checkAll" type="checkbox" aria-label="Selecionar todos" /></th>
+                <th style="width:56px;">ID</th>
+                <th style="min-width:160px;">Original</th>
+                <th>Nome final</th>
+                <th style="width:110px;">Status</th>
+                <th style="min-width:148px;">Revisar PDF</th>
+                <th style="min-width:220px;">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyRevisao"></tbody>
+          </table>
+        </div>
+        <div class="note">A sincronização pausa enquanto você edita um campo de nome, para não perder o que está digitando.</div>
+      </section>
+
+      <section id="historico" class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Histórico renomeados</div>
+            <div class="panel-desc">Marque as linhas desejadas ou use o intervalo de IDs (ex.: 5 a 30). O ZIP “selecionados” inclui só as caixas marcadas. Busca limita a 1000 linhas mostradas.</div>
+          </div>
+          <div class="panel-actions" style="flex-direction:column;align-items:stretch;max-width:480px;">
+            <input id="buscaLog" class="search" type="search" placeholder="Buscar por nome original ou final…" autocomplete="off" style="max-width:none;width:100%;" />
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;">
+              <span class="muted" style="font-size:13px;">IDs</span>
+              <input id="logIdDe" class="search" type="number" inputmode="numeric" min="1" step="1" placeholder="De" aria-label="ID inicial" style="width:76px;min-width:76px;max-width:100px;" />
+              <span class="muted" style="font-size:13px;">a</span>
+              <input id="logIdAte" class="search" type="number" inputmode="numeric" min="1" step="1" placeholder="Até" aria-label="ID final" style="width:76px;min-width:76px;max-width:100px;" />
+              <button type="button" class="btn btn-ghost" id="btnLogIntervalo" title="Marca só as linhas visíveis cujo ID está no intervalo">Intervalo</button>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;">
+              <button type="button" class="btn btn-secondary" id="btnZipSelecionados">ZIP — selecionados</button>
+              <button type="button" class="btn btn-primary" id="btnZipTodosRenomeados">ZIP — todos renomeados</button>
+            </div>
+          </div>
+        </div>
+        <div class="table-scroller tall">
+          <table class="data">
+            <thead>
+              <tr>
+                <th style="width:40px;"><input id="checkAllLog" type="checkbox" aria-label="Selecionar todos na lista" /></th>
+                <th style="width:64px;">ID</th>
+                <th>Original</th>
+                <th>Final</th>
+                <th style="min-width:150px;">Abrir / baixar</th>
+                <th style="width:160px;">Atualizado</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyLog"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel danger-zone" id="zona-perigo">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Zona de risco</div>
+            <div class="panel-desc">Apaga todos os registros no banco e remove todos os PDFs das pastas de entrada e saída. Irreversível.</div>
+          </div>
+          <button type="button" class="btn btn-danger" id="btnLimparTudo">Limpar todos os dados…</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <div class="modal-backdrop" id="modalLimpar" aria-hidden="true">
+    <div class="modal" role="dialog" aria-labelledby="limparTitle" aria-modal="true">
+      <h3 id="limparTitle">Limpar tudo?</h3>
+      <p>Isso remove o histórico no SQLite e apaga todos os arquivos PDF em input e output. Digite <strong>LIMPAR</strong> para confirmar.</p>
+      <input type="text" id="limparInput" placeholder="LIMPAR" autocomplete="off" />
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="limparCancel">Cancelar</button>
+        <button type="button" class="btn btn-danger" id="limparConfirm" disabled>Confirmar limpeza</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let docsCache = [];
+    let revisaoCache = [];
+    let pendingFiles = [];
+    let pollPaused = false;
+    let pollTimer = null;
+    /** Mantém seleção entre refreshes do polling (as linhas são recriadas a cada ~2 s). */
+    const selectedRevisaoIds = new Set();
+    const selectedLogIds = new Set();
+    /** Já recebemos lista não vazia; evita podar tudo se a API devolver [] por engano num poll. */
+    let hadDocsOnce = false;
+    const STORAGE_SEL_FILA = "renomeador:v1:selFila";
+
+    const POLL_MS = 2000;
+
+    function normDocId(raw) {
+      if (raw == null || raw === "") return null;
+      const n = Number(raw);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function statusNorm(s) {
+      return String(s || "").trim().toLowerCase();
+    }
+
+    function persistRevisaoSelection() {
+      try {
+        sessionStorage.setItem(STORAGE_SEL_FILA, JSON.stringify([...selectedRevisaoIds]));
+      } catch { /* quota / modo privado */ }
+    }
+
+    function loadRevisaoSelectionFromStorage() {
+      try {
+        const raw = sessionStorage.getItem(STORAGE_SEL_FILA);
+        if (!raw) return;
+        const arr = JSON.parse(raw);
+        if (!Array.isArray(arr)) return;
+        arr.forEach(x => {
+          const n = normDocId(x);
+          if (n != null) selectedRevisaoIds.add(n);
+        });
+      } catch { /* ignore */ }
+    }
+
+    function normalizeSelectionSet(s) {
+      const next = new Set();
+      for (const x of s) {
+        const n = normDocId(x);
+        if (n != null) next.add(n);
+      }
+      s.clear();
+      for (const n of next) s.add(n);
+    }
+
+    function pruneSelectedRevisaoIds() {
+      if (!docsCache.length && hadDocsOnce && selectedRevisaoIds.size) return;
+      const byId = new Map();
+      for (const d of docsCache) {
+        const n = normDocId(d.id);
+        if (n != null) byId.set(n, d);
+      }
+      for (const id of [...selectedRevisaoIds]) {
+        const doc = byId.get(id);
+        // Só retirar se o registo veio na resposta e já foi renomeado. Se !doc, o ID pode
+        // estar só fora do LIMIT da API — não apagar a seleção (era isso que “limpava” a fila).
+        if (doc && statusNorm(doc.status) === "renomeado") selectedRevisaoIds.delete(id);
+      }
+    }
+
+    function pruneSelectedLogIds() {
+      if (!docsCache.length && hadDocsOnce && selectedLogIds.size) return;
+      const byId = new Map();
+      for (const d of docsCache) {
+        const n = normDocId(d.id);
+        if (n != null) byId.set(n, d);
+      }
+      for (const id of [...selectedLogIds]) {
+        const doc = byId.get(id);
+        if (doc && statusNorm(doc.status) !== "renomeado") selectedLogIds.delete(id);
+      }
+    }
+
+    function setMsg(msg, kind) {
+      const el = document.getElementById("msgTopo");
+      el.textContent = msg || "";
+      el.classList.remove("ok", "err", "warn");
+      if (kind === "ok") el.classList.add("ok");
+      if (kind === "warn") el.classList.add("warn");
+      if (kind === "err") el.classList.add("err");
+    }
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function formatBytes(bytes) {
+      if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
+      const units = ["B", "KB", "MB", "GB"];
+      let value = bytes;
+      let idx = 0;
+      while (value >= 1024 && idx < units.length - 1) { value /= 1024; idx += 1; }
+      return `${value.toFixed(idx === 0 ? 0 : 1)} ${units[idx]}`;
+    }
+
+    function escapeHtml(txt) {
+      return String(txt || "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    /** Nome do ficheiro na pasta input (URL /input/...), alinhado ao disco. */
+    function nomeArquivoInputUrl(item) {
+      const caminho = String(item.caminho_input || "").trim();
+      if (caminho) {
+        const norm = caminho.replace(/\\/g, "/");
+        const partes = norm.split("/").filter(Boolean);
+        const base = partes.length ? partes[partes.length - 1] : "";
+        if (base) return base;
+      }
+      return String(item.arquivo_original || "").trim();
+    }
+
+    function hrefPdfRevisao(item) {
+      const nome = nomeArquivoInputUrl(item);
+      if (!nome) return "";
+      return `/input/${encodeURIComponent(nome)}`;
+    }
+
+    function statusPill(status) {
+      const s = String(status || "").toLowerCase();
+      const cls = s === "renomeado" ? "pill-renomeado"
+        : s === "revisao" ? "pill-revisao"
+        : s === "erro" ? "pill-erro"
+        : s === "pendente" ? "pill-pendente"
+        : s === "processando" ? "pill-processando"
+        : "pill-processando";
+      return `<span class="pill ${cls}">${escapeHtml(status || "—")}</span>`;
+    }
+
+    function progressoPorStatus(status) {
+      const s = String(status || "").toLowerCase();
+      if (s === "pendente") return 8;
+      if (s === "processando") return 55;
+      if (s === "revisao") return 88;
+      if (s === "renomeado") return 100;
+      if (s === "erro") return 100;
+      return 12;
+    }
+
+    function formatarMinutosEconomia(m) {
+      const x = Number(m);
+      if (!Number.isFinite(x) || x <= 0) return "0 min";
+      if (x < 60) {
+        const r = x >= 8 ? Math.round(x) : Math.round(x * 10) / 10;
+        return `≈ ${r} min`;
+      }
+      const h = Math.floor(x / 60);
+      const min = Math.round(x - h * 60);
+      if (min <= 0) return `≈ ${h} h`;
+      return `≈ ${h} h ${min} min`;
+    }
+
+    function renderPainelEconomia(s) {
+      const n = Number(s.renomeados_total ?? 0);
+      const minPor = Number(s.minutos_por_arquivo_estimativa ?? 1);
+      const total = Number(s.minutos_economizados_estimativa ?? 0);
+      const elV = document.getElementById("economiaValor");
+      const elD = document.getElementById("economiaDetalhe");
+      const elS = document.getElementById("economiaSide");
+      if (elV) elV.textContent = formatarMinutosEconomia(total);
+      if (elD) {
+        const totFmt = formatarMinutosEconomia(total);
+        elD.textContent =
+          `${n} PDF(s) já renomeados pelo fluxo automático (OCR e nome final). ` +
+          `Base da estimativa: 10 PDFs ≈ 10 min de trabalho manual (~${minPor} min por ficheiro). ` +
+          `Total estimado poupado: ${totFmt}. ` +
+          `Para ajustar, use no servidor RENOMEADOR_MIN_MANUAL_POR_PDF (minutos por PDF).`;
+      }
+      if (elS) {
+        elS.textContent = n
+          ? `Estimativa acumulada: ${formatarMinutosEconomia(total)} poupados · ${n} PDF(s) auto`
+          : "Nenhum PDF renomeado ainda — estimativa em 0 min";
+      }
+    }
+
+    function renderPainelEconomiaErro() {
+      const elV = document.getElementById("economiaValor");
+      const elD = document.getElementById("economiaDetalhe");
+      if (elV) elV.textContent = "—";
+      if (elD) elD.textContent = "Não foi possível carregar a estimativa. Atualize a página.";
+    }
+
+    function progressBarHtml(pct, status) {
+      const s = String(status || "").toLowerCase();
+      const wrapCls = s === "erro" ? "progress-bar erro" : s === "renomeado" ? "progress-bar ok" : "progress-bar";
+      return `
+        <div class="progress-wrap">
+          <div style="font-size:12px;color:var(--muted);font-weight:600;">${pct}%</div>
+          <div class="${wrapCls}"><i style="width:${pct}%;"></i></div>
+        </div>`;
+    }
+
+    /* ——— Nav active on scroll ——— */
+    function syncNavActive() {
+      const links = Array.from(document.querySelectorAll(".nav a"));
+      const ids = ["upload", "fila", "historico"];
+      let current = ids[0];
+      const mid = window.scrollY + 120;
+      for (const id of ids) {
+        const el = document.getElementById(id);
+        if (el && el.offsetTop <= mid) current = id;
+      }
+      links.forEach(a => {
+        const href = (a.getAttribute("href") || "").slice(1);
+        a.classList.toggle("active", href === current);
+      });
+    }
+    window.addEventListener("scroll", syncNavActive, { passive: true });
+    document.querySelectorAll(".nav a").forEach(a => {
+      a.addEventListener("click", () => {
+        document.querySelectorAll(".nav a").forEach(x => x.classList.toggle("active", x === a));
+        requestAnimationFrame(syncNavActive);
+      });
+    });
+
+    /* ——— Upload queue ——— */
+    const fileInput = document.getElementById("arquivosPdf");
+    const dropzone = document.getElementById("dropzone");
+
+    function syncInputFromPendingFiles() {
+      const dt = new DataTransfer();
+      for (const file of pendingFiles) dt.items.add(file);
+      fileInput.files = dt.files;
+    }
+
+    function addFilesFromList(fileList) {
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+      const pdfs = files.filter(f => String(f.name || "").toLowerCase().endsWith(".pdf"));
+      pendingFiles = pendingFiles.concat(pdfs);
+      syncInputFromPendingFiles();
+      renderUploadQueue();
+      if (pdfs.length !== files.length) toast("Apenas arquivos PDF foram aceitos.");
+    }
+
+    function limparFilaUpload() {
+      pendingFiles = [];
+      fileInput.value = "";
+      renderUploadQueue();
+      setMsg("Fila de envio esvaziada.");
+    }
+
+    function renderUploadQueue() {
+      const list = document.getElementById("queueList");
+      const empty = document.getElementById("queueEmpty");
+      const totalBytes = pendingFiles.reduce((acc, item) => acc + (item.size || 0), 0);
+      list.querySelectorAll(".queue-row").forEach(n => n.remove());
+      if (!pendingFiles.length) {
+        empty.style.display = "block";
+        return;
+      }
+      empty.style.display = "none";
+      pendingFiles.forEach((file, index) => {
+        const match = docsCache.find(item =>
+          (item.arquivo_original || "").toLowerCase() === String(file.name || "").toLowerCase());
+        const progresso = match ? progressoPorStatus(match.status) : 0;
+        const row = document.createElement("div");
+        row.className = `queue-row ${index % 2 === 0 ? "queue-row--stripe-a" : "queue-row--stripe-b"}`;
+        row.setAttribute("role", "listitem");
+        row.innerHTML = `
+          <div class="pdf-icon">PDF</div>
+          <div>
+            <div class="queue-name" title="${escapeHtml(file.name)}">${escapeHtml(file.name)}</div>
+            <div class="queue-meta">${formatBytes(file.size || 0)} · ${progresso}% no sistema</div>
+          </div>
+          <button type="button" class="btn btn-ghost" data-queue-remove="${index}">Remover</button>`;
+        list.appendChild(row);
+      });
+    }
+
+    document.getElementById("queueList").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-queue-remove]");
+      if (!btn) return;
+      const i = Number(btn.getAttribute("data-queue-remove"));
+      if (Number.isFinite(i)) {
+        pendingFiles.splice(i, 1);
+        syncInputFromPendingFiles();
+        renderUploadQueue();
+      }
+    });
+
+    dropzone.addEventListener("click", () => fileInput.click());
+    dropzone.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); }
+    });
+    ["dragenter", "dragover"].forEach(ev => {
+      dropzone.addEventListener(ev, (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
+    });
+    ["dragleave", "drop"].forEach(ev => {
+      dropzone.addEventListener(ev, (e) => { e.preventDefault(); dropzone.classList.remove("dragover"); });
+    });
+    dropzone.addEventListener("drop", (e) => addFilesFromList(e.dataTransfer.files));
+
+    fileInput.addEventListener("change", (e) => {
+      addFilesFromList(e.target.files);
+    });
+
+    document.getElementById("btnSend").addEventListener("click", enviarArquivos);
+    document.getElementById("btnClearQueue").addEventListener("click", limparFilaUpload);
+
+    async function enviarArquivos() {
+      if (!pendingFiles.length) {
+        setMsg("Adicione ao menos um PDF à fila.", "err");
+        return;
+      }
+      setMsg("Enviando…");
+      const formData = new FormData();
+      for (const file of pendingFiles) formData.append("arquivos", file);
+      try {
+        const resp = await fetch("/api/upload", { method: "POST", body: formData });
+        const data = await resp.json();
+        if (!resp.ok) {
+          setMsg(`Erro: ${data.detail || "falha no upload"}`, "err");
+          return;
+        }
+        const nEnv = (data.enviados || []).length;
+        const nRej = (data.rejeitados || []).length;
+        const avisos = data.avisos || [];
+        const partes = [`Novos na fila: ${nEnv}`, `Rejeitados: ${nRej}`];
+        if (avisos.length) {
+          partes.push(
+            avisos.map(a => `${a.arquivo}: ${a.motivo}`).join(" · ")
+          );
+        }
+        setMsg(partes.join(". ") + ".", nEnv === 0 && nRej === 0 && avisos.length ? "warn" : nRej > 0 && nEnv === 0 && !avisos.length ? "err" : avisos.length && nEnv === 0 ? "warn" : "ok");
+        if (avisos.length && !nEnv) {
+          toast(avisos.length === 1 ? avisos[0].motivo : `${avisos.length} ficheiros não entraram na fila — ver motivos acima.`);
+        } else if (avisos.length && nEnv) {
+          toast(`Upload ok. ${avisos.length} ficheiro(s) ignorados — ver motivos na linha acima.`);
+        } else {
+          toast("Upload concluído");
+        }
+        limparFilaUpload();
+        await carregarTudo();
+      } catch {
+        setMsg("Falha de rede ao enviar.", "err");
+      }
+    }
+
+    /* ——— Revisão table ——— */
+    function syncCheckAllRevisaoState() {
+      const all = [...document.querySelectorAll(".chk-item")];
+      const hall = document.getElementById("checkAll");
+      if (!hall) return;
+      if (!all.length) {
+        hall.checked = false;
+        hall.indeterminate = false;
+        return;
+      }
+      const n = all.filter(c => c.checked).length;
+      hall.checked = n === all.length;
+      hall.indeterminate = n > 0 && n < all.length;
+    }
+
+    function marcarTodos(valor) {
+      document.querySelectorAll(".chk-item").forEach(chk => {
+        chk.checked = valor;
+        const id = normDocId(chk.getAttribute("data-id"));
+        if (id != null) {
+          if (valor) selectedRevisaoIds.add(id);
+          else selectedRevisaoIds.delete(id);
+        }
+      });
+      const hall = document.getElementById("checkAll");
+      if (hall) {
+        hall.checked = valor;
+        hall.indeterminate = false;
+      }
+      persistRevisaoSelection();
+    }
+
+    function onRevisaoCheckboxToggle(chk) {
+      const id = normDocId(chk.getAttribute("data-id"));
+      if (id == null) return;
+      if (chk.checked) selectedRevisaoIds.add(id);
+      else selectedRevisaoIds.delete(id);
+      syncCheckAllRevisaoState();
+      persistRevisaoSelection();
+    }
+
+    function aplicarSelecaRevisaoNosCheckboxes() {
+      for (const chk of document.querySelectorAll("#tbodyRevisao .chk-item")) {
+        const id = normDocId(chk.getAttribute("data-id"));
+        if (id == null) continue;
+        chk.checked = selectedRevisaoIds.has(id);
+      }
+      syncCheckAllRevisaoState();
+    }
+
+    function lerItensSelecionados() {
+      return Array.from(document.querySelectorAll(".chk-item:checked")).map(chk => {
+        const id = normDocId(chk.getAttribute("data-id"));
+        if (id == null) return null;
+        const input = document.getElementById(`nome-${id}`);
+        return { doc_id: id, nome_ajustado: (input?.value || "").trim() || null };
+      }).filter(Boolean);
+    }
+
+    function renderStats() {
+      const total = docsCache.length;
+      const erros = docsCache.filter(d => d.status === "erro").length;
+      const pendentes = docsCache.filter(d => d.status !== "renomeado").length;
+      const renomeados = docsCache.filter(d => d.status === "renomeado");
+      const hoje = new Date().toISOString().slice(0, 10);
+      const renomeadosHoje = renomeados.filter(d =>
+        String(d.atualizado_em || d.criado_em || "").slice(0, 10) === hoje).length;
+      document.getElementById("statTotal").textContent = String(total);
+      document.getElementById("statErros").textContent = String(erros);
+      document.getElementById("statRenomeados").textContent = String(renomeadosHoje);
+      document.getElementById("statPendentes").textContent = String(pendentes);
+      document.getElementById("contadorPendentes").textContent = `${pendentes} na fila`;
+    }
+
+    function renderLogRenomeados() {
+      pruneSelectedLogIds();
+      const filtro = (document.getElementById("buscaLog").value || "").toLowerCase().trim();
+      const tbody = document.getElementById("tbodyLog");
+      tbody.innerHTML = "";
+      const itens = docsCache.filter(item => item.status === "renomeado").filter(item => {
+        if (!filtro) return true;
+        return `${item.arquivo_original || ""} ${item.arquivo_saida || ""}`.toLowerCase().includes(filtro);
+      }).slice(0, 1000);
+      if (!itens.length) {
+        tbody.innerHTML = "<tr><td colspan='6' style='color:var(--muted);padding:20px;'>Nenhum registro renomeado.</td></tr>";
+        syncCheckAllLogState();
+        return;
+      }
+      for (const item of itens) {
+        const saida = String(item.arquivo_saida || "").trim();
+        const hrefOut = saida ? `/output/${encodeURIComponent(saida)}` : "";
+        const attrNome = escapeHtml(saida);
+        const acoesPdf = saida
+          ? `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+              <a href="${hrefOut}" target="_blank" rel="noopener">Abrir</a>
+              <a href="${hrefOut}" download="${attrNome}" rel="noopener">Baixar</a>
+            </div>`
+          : "—";
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><input type="checkbox" class="chk-log" data-id="${item.id}" aria-label="Selecionar para ZIP" /></td>
+          <td class="mono">${item.id}</td>
+          <td class="nome-original" title="${escapeHtml(item.arquivo_original || "")}">${escapeHtml(item.arquivo_original || "—")}</td>
+          <td class="nome-final" title="${escapeHtml(item.arquivo_saida || "")}">${escapeHtml(item.arquivo_saida || "—")}</td>
+          <td>${acoesPdf}</td>
+          <td class="mono">${escapeHtml(item.atualizado_em || item.criado_em || "—")}</td>`;
+        tbody.appendChild(tr);
+        const chk = tr.querySelector(".chk-log");
+        const nid = normDocId(item.id);
+        if (chk && nid != null && selectedLogIds.has(nid)) chk.checked = true;
+      }
+      syncCheckAllLogState();
+    }
+
+    function syncCheckAllLogState() {
+      const all = [...document.querySelectorAll(".chk-log")];
+      const hall = document.getElementById("checkAllLog");
+      if (!hall) return;
+      if (!all.length) {
+        hall.checked = false;
+        hall.indeterminate = false;
+        return;
+      }
+      const n = all.filter(c => c.checked).length;
+      hall.checked = n === all.length;
+      hall.indeterminate = n > 0 && n < all.length;
+    }
+
+    function aplicarIntervaloIdsLog() {
+      const deRaw = document.getElementById("logIdDe").value;
+      const ateRaw = document.getElementById("logIdAte").value;
+      const de = Number(deRaw);
+      const ate = Number(ateRaw);
+      if (!Number.isFinite(de) || !Number.isFinite(ate) || de < 1 || ate < 1) {
+        toast("Indique ID inicial e final (números ≥ 1).");
+        return;
+      }
+      const lo = Math.min(Math.floor(de), Math.floor(ate));
+      const hi = Math.max(Math.floor(de), Math.floor(ate));
+      let algum = false;
+      document.querySelectorAll(".chk-log").forEach(chk => {
+        const id = normDocId(chk.getAttribute("data-id"));
+        if (id != null && id >= lo && id <= hi) {
+          chk.checked = true;
+          selectedLogIds.add(id);
+          algum = true;
+        } else {
+          chk.checked = false;
+          if (id != null) selectedLogIds.delete(id);
+        }
+      });
+      syncCheckAllLogState();
+      if (!algum) {
+        toast(`Nenhuma linha visível com ID entre ${lo} e ${hi}. Ajuste o filtro ou o intervalo.`);
+      } else {
+        toast(`Selecionados IDs ${lo}–${hi} (nesta lista).`);
+      }
+    }
+
+    function marcarTodosLog(valor) {
+      document.querySelectorAll(".chk-log").forEach(chk => {
+        chk.checked = valor;
+        const id = normDocId(chk.getAttribute("data-id"));
+        if (id != null) {
+          if (valor) selectedLogIds.add(id);
+          else selectedLogIds.delete(id);
+        }
+      });
+      const hall = document.getElementById("checkAllLog");
+      if (hall) {
+        hall.checked = valor;
+        hall.indeterminate = false;
+      }
+    }
+
+    async function baixarZipRenomeados(payload) {
+      try {
+        const resp = await fetch("/api/baixar-renomeados-zip", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (!resp.ok) {
+          let msg = "Falha ao gerar ZIP";
+          try {
+            const err = await resp.json();
+            if (err.detail) {
+              msg = typeof err.detail === "string" ? err.detail : JSON.stringify(err.detail);
+            }
+          } catch { /* ignore */ }
+          toast(msg);
+          return;
+        }
+        const blob = await resp.blob();
+        const cd = resp.headers.get("Content-Disposition") || "";
+        let fname = "renomeados.zip";
+        const m = /filename="([^"]+)"/.exec(cd);
+        if (m) fname = m[1];
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = fname;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        const n = resp.headers.get("X-Arquivos-No-Zip");
+        toast(n ? `ZIP com ${n} ficheiro(s) — download iniciado` : "Download do ZIP iniciado");
+      } catch {
+        toast("Erro de rede ao pedir o ZIP");
+      }
+    }
+
+    function renderRevisao() {
+      revisaoCache = docsCache
+        .filter(item => statusNorm(item.status) !== "renomeado")
+        .sort((a, b) => a.id - b.id);
+      pruneSelectedRevisaoIds();
+      const tbody = document.getElementById("tbodyRevisao");
+      tbody.innerHTML = "";
+      if (!revisaoCache.length) {
+        tbody.innerHTML = "<tr><td colspan='7' style='color:var(--muted);padding:24px;'>Nada na fila. Envie PDFs ou aguarde o processamento.</td></tr>";
+        syncCheckAllRevisaoState();
+        persistRevisaoSelection();
+        return;
+      }
+      for (const item of revisaoCache) {
+        const podeAprovar = item.status === "revisao";
+        const podeApagar = item.status === "revisao" || item.status === "erro" || item.status === "pendente";
+        const nomeSugerido = item.nome_sugerido || "";
+        const pct = progressoPorStatus(item.status);
+        const tr = document.createElement("tr");
+        const encNome = encodeURIComponent(nomeSugerido);
+        const suggestBtn = nomeSugerido
+          ? `<button type="button" class="chip-suggest" data-action="use-suggested" data-doc-id="${item.id}" data-nome="${encNome}">Usar sugerido</button>`
+          : "";
+        const hrefRev = hrefPdfRevisao(item);
+        const labelOriginal = escapeHtml(item.arquivo_original || nomeArquivoInputUrl(item) || "—");
+        const celOriginal = hrefRev
+          ? `<a class="link-filename" href="${hrefRev}" target="_blank" rel="noopener" title="Abrir PDF em novo separador">${labelOriginal}</a>`
+          : labelOriginal;
+        const celRevisar = hrefRev
+          ? `<a class="btn-open-pdf" href="${hrefRev}" target="_blank" rel="noopener" title="Abrir o PDF para conferir antes de confirmar">Abrir PDF</a>`
+          : `<span class="muted" title="Sem ficheiro associado">—</span>`;
+        tr.innerHTML = `
+          <td><input type="checkbox" class="chk-item" data-id="${item.id}" /></td>
+          <td class="mono">${item.id}</td>
+          <td class="nome-original" title="${escapeHtml(item.arquivo_original || "")}">${celOriginal}</td>
+          <td>
+            <input class="name-field" id="nome-${item.id}" type="text" value="${escapeHtml(nomeSugerido)}" autocomplete="off" />
+            ${suggestBtn}
+          </td>
+          <td>
+            ${progressBarHtml(pct, item.status)}
+            <div style="margin-top:8px;">${statusPill(item.status)}</div>
+          </td>
+          <td>${celRevisar}</td>
+          <td>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+              ${hrefRev
+                ? `<a class="btn btn-secondary" style="padding:7px 11px;font-size:13px;text-decoration:none;" href="${hrefRev}" target="_blank" rel="noopener">Revisar</a>`
+                : ""}
+              ${podeAprovar
+                ? `<button type="button" class="btn btn-primary" style="padding:7px 11px;font-size:13px;" data-action="approve" data-doc-id="${item.id}">Confirmar</button>`
+                : `<button type="button" class="btn btn-secondary" disabled style="padding:7px 11px;font-size:13px;">Confirmar</button>`}
+              ${podeApagar
+                ? `<button type="button" class="btn btn-danger" style="padding:7px 11px;font-size:13px;" data-action="remove" data-doc-id="${item.id}">Apagar</button>`
+                : `<button type="button" class="btn btn-secondary" disabled style="padding:7px 11px;font-size:13px;">Apagar</button>`}
+            </div>
+          </td>`;
+        tbody.appendChild(tr);
+        const chk = tr.querySelector(".chk-item");
+        const nid = normDocId(item.id);
+        if (chk && nid != null && selectedRevisaoIds.has(nid)) chk.checked = true;
+      }
+      aplicarSelecaRevisaoNosCheckboxes();
+      requestAnimationFrame(() => aplicarSelecaRevisaoNosCheckboxes());
+      persistRevisaoSelection();
+    }
+
+    document.getElementById("tbodyRevisao").addEventListener("click", (e) => {
+      const chkClick = e.target.classList?.contains("chk-item") ? e.target : null;
+      if (chkClick) {
+        queueMicrotask(() => onRevisaoCheckboxToggle(chkClick));
+      }
+      const t = e.target;
+      const use = t.closest?.("[data-action='use-suggested']");
+      if (use) {
+        const id = use.getAttribute("data-doc-id");
+        const enc = use.getAttribute("data-nome") || "";
+        let nome = "";
+        try { nome = decodeURIComponent(enc); } catch { nome = enc; }
+        const input = document.getElementById(`nome-${id}`);
+        if (input) {
+          input.value = nome;
+          input.focus();
+          input.select();
+        }
+        return;
+      }
+      const appr = t.closest?.("[data-action='approve']");
+      if (appr) {
+        aprovarUnitario(Number(appr.getAttribute("data-doc-id")));
+        return;
+      }
+      const rem = t.closest?.("[data-action='remove']");
+      if (rem) {
+        apagarUnitario(Number(rem.getAttribute("data-doc-id")));
+      }
+    });
+
+    document.getElementById("tbodyRevisao").addEventListener("focusin", (e) => {
+      if (e.target.classList?.contains("name-field")) pollPaused = true;
+    });
+    document.getElementById("tbodyRevisao").addEventListener("focusout", (e) => {
+      if (e.target.classList?.contains("name-field")) {
+        setTimeout(() => {
+          const active = document.activeElement;
+          if (!active || !active.classList?.contains("name-field")) pollPaused = false;
+        }, 0);
+      }
+    });
+
+    document.getElementById("tbodyRevisao").addEventListener("change", (e) => {
+      if (!e.target.classList?.contains("chk-item")) return;
+      onRevisaoCheckboxToggle(e.target);
+    });
+    document.getElementById("checkAll").addEventListener("change", (e) => marcarTodos(e.target.checked));
+    document.getElementById("btnSelectAll").addEventListener("click", () => marcarTodos(true));
+    document.getElementById("btnSelectNone").addEventListener("click", () => marcarTodos(false));
+
+    async function aprovarUnitario(docId) {
+      const nome = (document.getElementById(`nome-${docId}`)?.value || "").trim();
+      const resp = await fetch("/api/aprovar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ doc_id: docId, nome_ajustado: nome || null }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        toast(`Erro: ${data.detail || "falha"}`);
+        return;
+      }
+      toast(`Documento ${docId} confirmado`);
+      await carregarTudo();
+    }
+
+    document.getElementById("btnApproveBatch").addEventListener("click", async () => {
+      const itens = lerItensSelecionados();
+      if (!itens.length) {
+        setMsg("Selecione itens para aprovar.", "err");
+        return;
+      }
+      const resp = await fetch("/api/aprovar-lote", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ itens }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        setMsg("Erro na aprovação em lote.", "err");
+        return;
+      }
+      setMsg(`Aprovados: ${data.aprovados?.length || 0}. Falhas: ${data.erros?.length || 0}.`, "ok");
+      toast("Lote processado");
+      await carregarTudo();
+    });
+
+    async function apagarUnitario(docId) {
+      if (!confirm(`Remover o item ${docId} da fila?`)) return;
+      const resp = await fetch("/api/remover", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ doc_id: docId }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        toast(data.detail || "Erro ao apagar");
+        return;
+      }
+      toast(`Item ${docId} removido`);
+      await carregarTudo();
+    }
+
+    document.getElementById("btnRemoveBatch").addEventListener("click", async () => {
+      const itens = lerItensSelecionados().map(item => ({ doc_id: item.doc_id }));
+      if (!itens.length) {
+        setMsg("Selecione itens para apagar.", "err");
+        return;
+      }
+      if (!confirm(`Apagar ${itens.length} item(ns)?`)) return;
+      const resp = await fetch("/api/remover-lote", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ itens }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        setMsg(data.detail || "Erro ao apagar em lote", "err");
+        return;
+      }
+      setMsg(`Removidos: ${data.removidos?.length || 0}. Falhas: ${data.erros?.length || 0}.`, "ok");
+      toast("Remoção em lote ok");
+      await carregarTudo();
+    });
+
+    async function carregarDocumentos() {
+      try {
+        const resp = await fetch("/api/documentos");
+        if (!resp.ok) return;
+        const data = await resp.json();
+        docsCache = data.itens || [];
+        if (docsCache.length) hadDocsOnce = true;
+        normalizeSelectionSet(selectedRevisaoIds);
+        normalizeSelectionSet(selectedLogIds);
+        persistRevisaoSelection();
+        renderStats();
+        renderLogRenomeados();
+      } catch {
+        return;
+      }
+      try {
+        const statsResp = await fetch("/api/stats");
+        if (statsResp.ok) renderPainelEconomia(await statsResp.json());
+        else renderPainelEconomiaErro();
+      } catch {
+        renderPainelEconomiaErro();
+      }
+    }
+
+    async function carregarTudo() {
+      await carregarDocumentos();
+      if (!pollPaused) renderRevisao();
+      else renderStats();
+      renderUploadQueue();
+      syncNavActive();
+    }
+
+    document.getElementById("buscaLog").addEventListener("input", () => renderLogRenomeados());
+    document.getElementById("checkAllLog").addEventListener("change", (e) => marcarTodosLog(e.target.checked));
+    document.getElementById("tbodyLog").addEventListener("change", (e) => {
+      if (!e.target.classList?.contains("chk-log")) return;
+      const id = normDocId(e.target.getAttribute("data-id"));
+      if (id != null) {
+        if (e.target.checked) selectedLogIds.add(id);
+        else selectedLogIds.delete(id);
+      }
+      syncCheckAllLogState();
+    });
+    document.getElementById("btnLogIntervalo").addEventListener("click", aplicarIntervaloIdsLog);
+    document.getElementById("logIdDe").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") aplicarIntervaloIdsLog();
+    });
+    document.getElementById("logIdAte").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") aplicarIntervaloIdsLog();
+    });
+    document.getElementById("btnZipSelecionados").addEventListener("click", async () => {
+      const ids = Array.from(document.querySelectorAll(".chk-log:checked")).map(ch => Number(ch.getAttribute("data-id")));
+      if (!ids.length) {
+        toast("Marque pelo menos uma linha na tabela.");
+        return;
+      }
+      toast("A gerar ZIP…");
+      await baixarZipRenomeados({ doc_ids: ids, todos_renomeados: false });
+    });
+    document.getElementById("btnZipTodosRenomeados").addEventListener("click", async () => {
+      if (!confirm("Gerar ZIP com até 5000 PDFs renomeados registados na base (inclui registos fora desta lista)?")) return;
+      toast("A gerar ZIP…");
+      await baixarZipRenomeados({ doc_ids: [], todos_renomeados: true });
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.ctrlKey && event.key.toLowerCase() === "a") {
+        const active = document.activeElement;
+        if (active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA")) return;
+        event.preventDefault();
+        marcarTodos(true);
+      }
+      if (event.ctrlKey && event.key === "Enter") {
+        event.preventDefault();
+        document.getElementById("btnApproveBatch").click();
+      }
+    });
+
+    /* ——— Polling + live indicator ——— */
+    function setLive(syncing) {
+      const dot = document.getElementById("liveDot");
+      const label = document.getElementById("liveLabel");
+      dot.classList.toggle("off", !syncing);
+      label.textContent = syncing ? "Sincronizando" : "Pausado";
+    }
+
+    function startPoll() {
+      clearInterval(pollTimer);
+      pollTimer = setInterval(async () => {
+        if (document.hidden || pollPaused) {
+          setLive(false);
+          return;
+        }
+        setLive(true);
+        try {
+          await carregarDocumentos();
+          if (!pollPaused) renderRevisao();
+          renderStats();
+          renderUploadQueue();
+        } catch { /* ignore */ }
+      }, POLL_MS);
+    }
+
+    document.getElementById("btnRefresh").addEventListener("click", async () => {
+      await carregarTudo();
+      toast("Lista atualizada");
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) setLive(true);
+    });
+
+    /* ——— Limpar tudo modal ——— */
+    const modal = document.getElementById("modalLimpar");
+    const limparInput = document.getElementById("limparInput");
+    const limparConfirm = document.getElementById("limparConfirm");
+
+    function openLimpar() {
+      modal.classList.add("open");
+      modal.setAttribute("aria-hidden", "false");
+      limparInput.value = "";
+      limparConfirm.disabled = true;
+      limparInput.focus();
+    }
+    function closeLimpar() {
+      modal.classList.remove("open");
+      modal.setAttribute("aria-hidden", "true");
+    }
+
+    document.getElementById("btnLimparTudo").addEventListener("click", openLimpar);
+    document.getElementById("limparCancel").addEventListener("click", closeLimpar);
+    modal.addEventListener("click", (e) => { if (e.target === modal) closeLimpar(); });
+
+    limparInput.addEventListener("input", () => {
+      limparConfirm.disabled = limparInput.value.trim() !== "LIMPAR";
+    });
+
+    limparConfirm.addEventListener("click", async () => {
+      if (limparInput.value.trim() !== "LIMPAR") return;
+      closeLimpar();
+      try {
+        const resp = await fetch("/api/limpar-tudo", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ confirm: true }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          toast(data.detail || "Falha ao limpar");
+          return;
+        }
+        toast(`Limpo: ${data.registros_removidos} registros, ${data.pdfs_removidos} PDFs`);
+        selectedRevisaoIds.clear();
+        selectedLogIds.clear();
+        hadDocsOnce = false;
+        try { sessionStorage.removeItem(STORAGE_SEL_FILA); } catch { /* ignore */ }
+        await carregarTudo();
+      } catch {
+        toast("Erro de rede");
+      }
+    });
+
+    loadRevisaoSelectionFromStorage();
+    carregarTudo();
+    renderUploadQueue();
+    startPoll();
+    syncNavActive();
+  </script>
+</body>
+</html>
